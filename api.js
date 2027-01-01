@@ -1,5 +1,5 @@
 // Data layer: connects to the QUMSAY:S backend API
-const API_BASE = 'http://localhost:3000/api';
+const API_BASE = 'https://qumsay-backend.onrender.com/api';
 
 function getToken() {
   return localStorage.getItem('qumsays-token');
