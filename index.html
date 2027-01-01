@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUMSAY:S | Weekly Timetable</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0d7a5f">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <!-- Top bar -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <div class="logo-mark">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="8" rx="2"/><path d="M4 11V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4"/><path d="M18 11V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v6"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/><path d="M9 11h6"/></svg>
+      </div>
+      <div class="brand-text"><span class="brand-name">QUMSAY:S</span><span class="brand-sub">Weekly timetable</span></div>
+    </div>
+    <div class="header-actions">
+      <button id="print-btn" class="icon-btn" aria-label="Print or save as PDF" title="Print (Ctrl+P)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      </button>
+      <button id="notif-btn" class="icon-btn" aria-label="Turn on alerts" title="Enable notifications (N)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-dot" id="notif-indicator"></span>
+      </button>
+      <div class="theme-switcher" role="group" aria-label="Theme selector">
+        <button class="theme-opt" data-theme-val="light" title="Light">☀</button>
+        <button class="theme-opt" data-theme-val="dark" title="Dark">🌙</button>
+        <button class="theme-opt" data-theme-val="station" title="Station">◆</button>
+      </div>
+      <div id="live-clock" class="live-clock-badge" aria-live="polite">00:00:00</div>
+      <button id="auth-open-btn" class="btn btn-primary" style="display:none">Sign in</button>
+      <div id="user-menu" class="user-menu" style="display:none">
+        <button id="user-avatar" class="icon-btn" aria-label="User menu" aria-expanded="false"></button>
+        <div id="user-dropdown">
+          <span id="user-email" style="display:block;padding:.5rem .75rem;font-size:.9rem;color:var(--muted)"></span>
+          <button id="logout-btn" class="danger">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-layout container">
+    <!-- Railway signature: live route strip -->
+    <section class="route-strip" id="hero-panel" aria-label="Today's live status">
+      <div class="route-info">
+        <span id="hero-status-pill" class="status-pill pulse">● TODAY'S LINE</span>
+        <h1 id="hero-headline" class="hero-headline">Loading…</h1>
+        <div class="route-timer"><span id="timer-label" class="timer-label">TIME</span><span id="hero-countdown" class="timer-digits">00:00:00</span></div>
+      </div>
+      <div class="railway-stage" aria-hidden="true">
+        <div class="rail-track"><div class="rail-ties"></div><div class="rail-line"></div><div id="station-dots-container" class="station-dots-container"></div></div>
+        <div id="train-vehicle" class="train-engine" style="left:0%">
+          <div class="smoke-stack"><span class="smoke-puff p1"></span><span class="smoke-puff p2"></span><span class="smoke-puff p3"></span></div>
+          <div class="train-body">
+            <svg class="train-icon" viewBox="0 0 48 24" width="48" height="24" fill="currentColor"><path d="M2 18h44v-4H38V8a2 2 0 0 0-2-2H24a2 2 0 0 0-2 2v6H12V9a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v5H2a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1z"/></svg>
+            <div class="train-wheel w1"></div><div class="train-wheel w2"></div><div class="train-wheel w3"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-footer-row">
+        <div id="hero-progress-aria" class="progress-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="hero-progress-fill" class="progress-bar-fill"></div></div>
+        <div id="hero-stats-text" class="hero-stats-text">0/0 done</div>
+      </div>
+    </section>
+
+    <!-- Timetable -->
+    <section class="timetable-section" id="timetable-section">
+      <div class="timetable-toolbar">
+        <div class="view-toggle" role="group" aria-label="View switch">
+          <button id="view-week-btn" class="toggle-btn active" title="Week view (W)">Week</button>
+          <button id="view-day-btn" class="toggle-btn" title="Day view (D)">Day</button>
+        </div>
+        <div id="day-nav" class="day-nav" style="display:none">
+          <button id="day-prev" class="icon-btn" aria-label="Previous day" title="Previous day (←)">‹</button>
+          <span id="day-label" class="day-label">Monday</span>
+          <button id="day-next" class="icon-btn" aria-label="Next day" title="Next day (→)">›</button>
+        </div>
+        <div id="week-label" class="week-label"></div>
+
+        <!-- Quick Command Input -->
+        <div class="quick-cmd-wrap">
+          <input type="text" id="quick-cmd-input" placeholder="⚡ Quick add: 'Gym 7pm-8pm'..." title="Type task, time, and press Enter">
+        </div>
+
+        <button id="copy-day-btn" class="btn btn-secondary" title="Copy this day's tasks to every day (C)">Copy day</button>
+        <button id="templates-btn" class="btn btn-secondary" title="Task templates (T)">Templates</button>
+        <button id="stats-btn" class="btn btn-secondary" title="Weekly stats (S)">Stats</button>
+        <button id="export-btn" class="btn btn-secondary" title="Export .ics (E)">Export</button>
+        <button id="share-btn" class="btn btn-secondary" title="Share with family/friends">Share</button>
+        <button id="google-sync-btn" class="btn btn-secondary" style="background:#4285f4;color:#fff" title="Open in Google Calendar (G)">Sync Google</button>
+        <button id="add-task-btn" class="btn btn-primary" title="Add task (N)">+ Add task</button>
+      </div>
+
+      <!-- Smart Recovery & Auto-Pilot Banner -->
+      <div id="smart-banner" class="smart-banner" style="display:none">
+        <div class="smart-banner-icon" id="smart-banner-icon">⚡</div>
+        <div class="smart-banner-content">
+          <div class="smart-banner-title" id="smart-banner-title">Smart Recovery</div>
+          <div class="smart-banner-desc" id="smart-banner-desc">You have missed tasks. Would you like to reschedule them into today's gaps?</div>
+        </div>
+        <button id="smart-banner-action" class="btn btn-primary btn-sm">Reschedule Train</button>
+        <button id="smart-banner-dismiss" class="btn btn-ghost btn-sm">Dismiss</button>
+      </div>
+      <div id="legend" class="legend" aria-label="Categories">
+        <span class="legend-chip cat-work"><span class="legend-dot"></span>Work</span>
+        <span class="legend-chip cat-life"><span class="legend-dot"></span>Life</span>
+        <span class="legend-chip cat-routine"><span class="legend-dot"></span>Routine</span>
+        <span class="legend-chip cat-health"><span class="legend-dot"></span>Health</span>
+        <span class="legend-chip cat-other"><span class="legend-dot"></span>Other</span>
+      </div>
+      <div id="week-grid" class="week-grid" role="grid" aria-label="Weekly timetable"></div>
+      <div id="mobile-week-view" class="mobile-week-view" style="display:none" aria-label="Mobile week view"></div>
+      <div id="empty-state" class="empty-state" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
+        <h3>Your timetable is empty</h3>
+        <p>Get started by adding a new task, picking a template, or loading our sample routine.</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;margin-top:.5rem">
+          <button id="load-sample-btn" class="btn btn-secondary">Load sample routine</button>
+          <button id="open-templates-btn" class="btn btn-primary">Pick a template</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Login / Sign up -->
+  <dialog id="auth-dialog" class="task-dialog">
+    <form id="auth-form" class="dialog-form" method="dialog" novalidate>
+      <div class="dialog-header"><h3 id="auth-title">Sign in to QUMSAY:S</h3><button id="auth-close-btn" class="icon-btn" type="button" aria-label="Close dialog">×</button></div>
+      <div class="dialog-body">
+        <div id="auth-error" class="dialog-error" role="alert" style="display:none"></div>
+        <div class="form-group"><label for="auth-email-input">Email</label><input id="auth-email-input" type="email" placeholder="you@example.com" required autocomplete="email"></div>
+        <div class="form-group"><label for="auth-password-input">Password</label><input id="auth-password-input" type="password" placeholder="8+ characters" required minlength="8" autocomplete="current-password"></div>
+      </div>
+      <div class="dialog-footer">
+        <button id="auth-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="auth-submit-btn" class="btn btn-primary" type="submit">Sign in</button>
+      </div>
+      <p class="auth-switch" id="auth-switch"><span>Don't have an account?</span> <button id="auth-switch-btn" type="button">Sign up</button></p>
+    </form>
+  </dialog>
+
+  <!-- Stats modal -->
+  <dialog id="stats-dialog" class="task-dialog">
+    <div class="dialog-header"><h3>Weekly Analytics</h3><button id="stats-close-btn" class="icon-btn" type="button" aria-label="Close dialog">×</button></div>
+    <div class="dialog-body" id="stats-body" style="gap:1rem"></div>
+    <div class="dialog-footer"><button id="stats-ok-btn" class="btn btn-primary" type="button">Close</button></div>
+  </dialog>
+
+  <!-- Share modal -->
+  <dialog id="share-dialog" class="task-dialog share-dialog">
+    <div class="dialog-header"><h3>Share Timetable</h3><button id="share-close-btn" class="icon-btn" type="button" aria-label="Close dialog">×</button></div>
+    <div class="dialog-body">
+      <div class="share-tabs" role="tablist">
+        <button class="share-tab active" role="tab" data-tab="invite" aria-selected="true">Invite</button>
+        <button class="share-tab" role="tab" data-tab="shared" aria-selected="false">Shared with me</button>
+      </div>
+      <div class="share-panel active" id="share-panel-invite" role="tabpanel">
+        <form id="invite-form" class="invite-form">
+          <div class="invite-row">
+            <input type="email" id="invite-email" placeholder="friend@example.com" required autocomplete="email">
+            <select id="invite-role" style="width:auto">
+              <option value="viewer">Viewer</option>
+              <option value="editor">Editor</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Invite</button>
+          </div>
+        </form>
+        <div class="invite-list" id="invite-list" aria-label="Pending invites"></div>
+      </div>
+      <div class="share-panel" id="share-panel-shared" role="tabpanel">
+        <div class="shared-view-header">
+          <div class="shared-avatar" id="shared-avatar"></div>
+          <div class="shared-info">
+            <div class="shared-name" id="shared-name">—</div>
+            <div class="shared-email" id="shared-email">—</div>
+          </div>
+          <span class="shared-badge" id="shared-role">Viewer</span>
+        </div>
+        <p style="color:var(--text-muted);font-size:.875rem">Viewing <strong id="shared-owner">—</strong>'s timetable. <button id="exit-shared-view" class="btn btn-ghost btn-sm">Exit</button></p>
+      </div>
+    </div>
+    <div class="dialog-footer"><button id="share-ok-btn" class="btn btn-primary" type="button">Close</button></div>
+  </dialog>
+
+  <!-- Add / edit task -->
+  <dialog id="task-dialog" class="task-dialog">
+    <form id="task-form" class="dialog-form" method="dialog" novalidate>
+      <div class="dialog-header"><h3 id="dialog-title">Add task</h3><button id="dialog-close-btn" class="icon-btn" type="button" aria-label="Close dialog">×</button></div>
+      <div class="dialog-body">
+        <div class="form-group"><label for="task-name-input">Task name</label><input id="task-name-input" type="text" maxlength="60" placeholder="e.g. Java coding" required><span id="char-count" class="char-count">0 / 60</span></div>
+        <div class="form-row">
+          <div class="form-group"><label for="task-day-input">Day</label>
+            <select id="task-day-input"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></div>
+          <div class="form-group"><label for="task-cat-input">Category</label>
+            <select id="task-cat-input"><option value="work">Work</option><option value="life">Life</option><option value="routine">Routine</option><option value="health">Health</option><option value="other">Other</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="task-start-input">Starts</label><input type="time" id="task-start-input" required></div>
+          <div class="form-group"><label for="task-end-input">Ends</label><input type="time" id="task-end-input" required></div>
+        </div>
+        <div class="form-group">
+          <label for="task-recurring">Recurring</label>
+          <select id="task-recurring">
+            <option value="">Does not repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekdays">Weekdays (Mon–Fri)</option>
+            <option value="weekly">Weekly</option>
+            <option value="custom">Custom pattern…</option>
+          </select>
+        </div>
+        <div id="dialog-error" class="dialog-error" role="alert" style="display:none"></div>
+      </div>
+      <div class="dialog-footer">
+        <button id="dialog-delete-btn" class="btn btn-danger" type="button" style="display:none">Delete</button>
+        <button id="dialog-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="dialog-save-btn" class="btn btn-primary" type="submit">Save task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Task Templates Modal -->
+  <dialog id="templates-dialog" class="task-dialog">
+    <div class="dialog-header">
+      <h3>Task Templates</h3>
+      <button id="templates-close-btn" class="icon-btn" type="button" aria-label="Close templates">×</button>
+    </div>
+    <div class="dialog-body">
+      <p style="color:var(--text-muted);font-size:.875rem">Click a template to quickly add it to your timetable.</p>
+      <div class="templates-grid" id="templates-grid"></div>
+    </div>
+    <div class="dialog-footer">
+      <button id="templates-cancel-btn" class="btn btn-secondary" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <!-- Onboarding Overlay -->
+  <div id="onboarding-overlay" class="onboarding-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="onboarding-card">
+      <button id="onboarding-close-btn" class="icon-btn" aria-label="Close onboarding" style="position:absolute;top:12px;right:12px;z-index:10;width:36px;height:36px">×</button>
+      <div class="onboarding-step active" data-step="1">
+        <div class="onboarding-header">
+          <div class="onboarding-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="8" rx="2"/><path d="M4 11V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4"/><path d="M18 11V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v6"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/><path d="M9 11h6"/></svg></div>
+          <h2 class="onboarding-title" id="onboarding-title">Welcome to QUMSAY:S</h2>
+          <p class="onboarding-text">Your smart weekly timetable — beautiful, fast, and built for routines that stick.</p>
+        </div>
+        <div class="onboarding-features">
+          <div class="onboarding-feature">
+            <div class="onboarding-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M9 14h6"/><path d="M9 18h6"/></svg></div>
+            <div class="onboarding-feature-text"><div class="onboarding-feature-title">Visual Week Grid</div><div class="onboarding-feature-desc">Drag tasks to move, pull edges to resize. See your whole week at a glance.</div></div>
+          </div>
+          <div class="onboarding-feature">
+            <div class="onboarding-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+            <div class="onboarding-feature-text"><div class="onboarding-feature-title">Smart Reminders</div><div class="onboarding-feature-desc">Get notified when tasks start. Works even if the tab is in background.</div></div>
+          </div>
+          <div class="onboarding-feature">
+            <div class="onboarding-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M2 12h20"/></svg></div>
+            <div class="onboarding-feature-text"><div class="onboarding-feature-title">Recurring Tasks</div><div class="onboarding-feature-desc">Set daily, weekday, or weekly patterns. Build routines once, repeat forever.</div></div>
+          </div>
+          <div class="onboarding-feature">
+            <div class="onboarding-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51 16 6"/><path d="M20.88 8.5 14 16"/><path d="M7 16l-5.5 5.5"/></svg></div>
+            <div class="onboarding-feature-text"><div class="onboarding-feature-title">Share with Family</div><div class="onboarding-feature-desc">Invite others to view or edit. See everyone's week in one place.</div></div>
+          </div>
+        </div>
+        <div class="onboarding-progress">
+          <div class="onboarding-dot active"></div>
+          <div class="onboarding-dot"></div>
+          <div class="onboarding-dot"></div>
+        </div>
+        <div class="onboarding-actions"><button class="btn btn-primary" id="onboarding-next-1">Get Started</button></div>
+      </div>
+      <div class="onboarding-step" data-step="2">
+        <div class="onboarding-header">
+          <div class="onboarding-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M9 14h6"/><path d="M9 18h6"/></svg></div>
+          <h2 class="onboarding-title">Your First Week</h2>
+          <p class="onboarding-text">Let's set up a starter routine. You can always change it later.</p>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center">
+          <button class="btn btn-primary" id="onboarding-load-sample">Load Sample Week</button>
+          <button class="btn btn-secondary" id="onboarding-skip-sample">Start Empty</button>
+        </div>
+        <div class="onboarding-progress">
+          <div class="onboarding-dot"></div>
+          <div class="onboarding-dot active"></div>
+          <div class="onboarding-dot"></div>
+        </div>
+        <div class="onboarding-actions"><button class="btn btn-ghost" id="onboarding-back-1">Back</button></div>
+      </div>
+      <div class="onboarding-step" data-step="3">
+        <div class="onboarding-header">
+          <div class="onboarding-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+          <h2 class="onboarding-title">Enable Reminders</h2>
+          <p class="onboarding-text">Get a gentle nudge when tasks start. Works in background tabs too.</p>
+        </div>
+        <div style="display:flex;gap:.5rem;justify-content:center">
+          <button class="btn btn-primary" id="onboarding-enable-notif">Allow Notifications</button>
+          <button class="btn btn-secondary" id="onboarding-skip-notif">Maybe Later</button>
+        </div>
+        <div class="onboarding-progress">
+          <div class="onboarding-dot"></div>
+          <div class="onboarding-dot"></div>
+          <div class="onboarding-dot active"></div>
+        </div>
+        <div class="onboarding-actions"><button class="btn btn-ghost" id="onboarding-back-2">Back</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Hint -->
+  <div id="shortcuts-hint" class="shortcuts-hint" aria-hidden="true">
+    <kbd>N</kbd> New task &nbsp; <kbd>W/D</kbd> Week/Day &nbsp; <kbd>←/→</kbd> Navigate &nbsp; <kbd>Space</kbd> Toggle done &nbsp; <kbd>Del</kbd> Delete &nbsp; <kbd>T</kbd> Templates &nbsp; <kbd>S</kbd> Stats &nbsp; <kbd>G</kbd> Google Cal &nbsp; <kbd>?</kbd> Shortcuts
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "qumsays-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npx http-server . -p 8080 -c-1",
+    "start:all": "concurrently \"npm run dev\" \"cd ../qumsay-backend && npm start\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

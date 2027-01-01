@@ -1,0 +1,658 @@
+=== FILE: index.html ===
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUMSAY:S | Weekly Timetable</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Top bar -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <div class="logo-mark">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="8" rx="2"/><path d="M4 11V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4"/><path d="M18 11V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v6"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/><path d="M9 11h6"/></svg>
+      </div>
+      <div class="brand-text"><span class="brand-name">QUMSAY:S</span><span class="brand-sub">Weekly timetable</span></div>
+    </div>
+    <div class="header-actions">
+      <button id="print-btn" class="icon-btn" aria-label="Print or save as PDF">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      </button>
+      <button id="notif-btn" class="icon-btn" aria-label="Turn on alerts">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-dot" id="notif-indicator"></span>
+      </button>
+      <div class="theme-switcher" role="group" aria-label="Theme selector">
+        <button class="theme-opt" data-theme-val="light">Light</button>
+        <button class="theme-opt" data-theme-val="dark">Dark</button>
+        <button class="theme-opt" data-theme-val="station">Station</button>
+      </div>
+      <div id="live-clock" class="live-clock-badge">00:00:00</div>
+    </div>
+  </header>
+
+  <main class="app-layout">
+    <!-- Railway signature: live route strip -->
+    <section class="route-strip" id="hero-panel" aria-label="Today's live status">
+      <div class="route-info">
+        <span id="hero-status-pill" class="status-pill-pulse">● TODAY’S LINE</span>
+        <h1 id="hero-headline" class="hero-headline">Loading…</h1>
+        <div class="route-timer"><span id="timer-label" class="timer-label">TIME</span><span id="hero-countdown" class="timer-digits">00:00:00</span></div>
+      </div>
+      <div class="railway-stage" aria-hidden="true">
+        <div class="rail-track"><div class="rail-ties"></div><div class="rail-line"></div><div id="station-dots-container" class="station-dots-container"></div></div>
+        <div id="train-vehicle" class="train-engine" style="left:0%">
+          <div class="smoke-stack"><span class="smoke-puff p1"></span><span class="smoke-puff p2"></span><span class="smoke-puff p3"></span></div>
+          <div class="train-body">
+            <svg class="train-icon" viewBox="0 0 48 24" width="48" height="24" fill="currentColor"><path d="M2 18h44v-4H38V8a2 2 0 0 0-2-2H24a2 2 0 0 0-2 2v6H12V9a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v5H2a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1z"/></svg>
+            <div class="train-wheel w1"></div><div class="train-wheel w2"></div><div class="train-wheel w3"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-footer-row">
+        <div id="hero-progress-aria" class="progress-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="hero-progress-fill" class="progress-bar-fill"></div></div>
+        <div id="hero-stats-text" class="hero-stats-text">0/0 done</div>
+      </div>
+    </section>
+
+    <!-- Timetable -->
+    <section class="timetable-section">
+      <div class="timetable-toolbar">
+        <div class="view-toggle" role="group" aria-label="View switch">
+          <button id="view-week-btn" class="toggle-btn active">Week</button>
+          <button id="view-day-btn" class="toggle-btn">Day</button>
+        </div>
+        <div class="day-nav" id="day-nav" style="display:none">
+          <button id="day-prev" class="icon-btn" aria-label="Previous day">‹</button>
+          <span id="day-label" class="day-label">Monday</span>
+          <button id="day-next" class="icon-btn" aria-label="Next day">›</button>
+        </div>
+        <div id="week-label" class="week-label"></div>
+        <button id="add-task-btn" class="btn btn-primary">+ Add task</button>
+      </div>
+      <div id="legend" class="legend">
+        <span class="legend-chip cat-study"><span class="legend-dot"></span>Study</span>
+        <span class="legend-chip cat-tuition"><span class="legend-dot"></span>Tuition</span>
+        <span class="legend-chip cat-chores"><span class="legend-dot"></span>Chores</span>
+        <span class="legend-chip cat-personal"><span class="legend-dot"></span>Personal</span>
+        <span class="legend-chip cat-health"><span class="legend-dot"></span>Health</span>
+      </div>
+      <div id="week-grid" class="week-grid" role="grid" aria-label="Weekly timetable"></div>
+      <div id="empty-state" class="empty-state" style="display:none">
+        <h3>Your timetable is empty</h3>
+        <p>Get started by adding a new task or loading our sample routine.</p>
+        <button id="load-sample-btn" class="btn btn-secondary">Load sample routine</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / edit task -->
+  <dialog id="task-dialog" class="task-dialog">
+    <form id="task-form" class="dialog-form" method="dialog" novalidate>
+      <div class="dialog-header"><h3 id="dialog-title">Add task</h3><button id="dialog-close-btn" class="icon-btn" type="button" aria-label="Close dialog">×</button></div>
+      <div class="dialog-body">
+        <div class="form-group"><label for="task-name-input">Task name</label><input id="task-name-input" type="text" maxlength="60" placeholder="e.g. Java coding" required><span id="char-count" class="char-count">0 / 60</span></div>
+        <div class="form-row">
+          <div class="form-group"><label for="task-day-input">Day</label>
+            <select id="task-day-input"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></div>
+          <div class="form-group"><label for="task-cat-input">Category</label>
+            <select id="task-cat-input"><option value="study">Study</option><option value="tuition">Tuition</option><option value="chores">Chores</option><option value="personal">Personal</option><option value="health">Health</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="task-start-input">Starts</label><input type="time" id="task-start-input" required></div>
+          <div class="form-group"><label for="task-end-input">Ends</label><input type="time" id="task-end-input" required></div>
+        </div>
+        <div id="dialog-error" class="dialog-error" role="alert" style="display:none"></div>
+      </div>
+      <div class="dialog-footer">
+        <button id="dialog-delete-btn" class="btn btn-danger" type="button" style="display:none">Delete</button>
+        <button id="dialog-cancel-btn" class="btn btn-secondary" type="button">Cancel</button>
+        <button id="dialog-save-btn" class="btn btn-primary" type="submit">Save task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <script src="api.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+=== FILE: style.css ===
+/* Palette and base: generated with Gemini 3.5 Flash. Grid, blocks, route strip, dialog: finished by hand. */
+:root,[data-theme="light"]{--font-ui:'Plus Jakarta Sans',system-ui,sans-serif;--font-mono:'JetBrains Mono',monospace;--hour-h:64px;--bg:#f4f6f5;--surface:#fff;--surface-hover:#eef2f0;--text:#111916;--muted:#5a6662;--line:#d8e0dc;--brand:#0d7a5f;--brand-ink:#fff;--warn:#d9383a;--shadow:0 4px 20px -2px rgba(13,122,95,.08),0 2px 6px -1px rgba(0,0,0,.04);--radius:12px;--radius-sm:8px;--cat-study:#2563eb;--cat-tuition:#d97706;--cat-chores:#e11d48;--cat-personal:#7c3aed;--cat-health:#059669;color-scheme:light}
+[data-theme="dark"]{--bg:#0b0f0e;--surface:#141a18;--surface-hover:#1c2421;--text:#ecf2ef;--muted:#82918c;--line:#222c28;--brand:#3ddc97;--brand-ink:#042115;--warn:#ff6b5c;--shadow:0 4px 24px -2px rgba(0,0,0,.4);--cat-study:#60a5fa;--cat-tuition:#fbbf24;--cat-chores:#fb7185;--cat-personal:#a78bfa;--cat-health:#34d399;color-scheme:dark}
+[data-theme="station"]{--font-ui:'JetBrains Mono',monospace;--bg:#000;--surface:#000;--surface-hover:#111;--text:#ffc43d;--muted:#b3892a;--line:#33270c;--brand:#ffc43d;--brand-ink:#000;--warn:#ff4d3d;--shadow:none;--radius:0px;--radius-sm:0px;--cat-study:#ffc43d;--cat-tuition:#ff9f1c;--cat-chores:#ff5050;--cat-personal:#e0aaff;--cat-health:#2ec4b6;color-scheme:dark}
+[data-theme="station"] *{border-radius:0!important;box-shadow:none!important;font-family:'JetBrains Mono',monospace!important}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:18px;font-family:var(--font-ui);background:var(--bg);color:var(--text);line-height:1.45;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:var(--bg);color:var(--text);padding-bottom:2.5rem}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.cat-study{--cat:var(--cat-study)}.cat-tuition{--cat:var(--cat-tuition)}.cat-chores{--cat:var(--cat-chores)}.cat-personal{--cat:var(--cat-personal)}.cat-health{--cat:var(--cat-health)}
+
+/* Top bar */
+.top-bar{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:.7rem max(1rem,calc(50% - 590px));margin-bottom:1.25rem}
+.brand-group{display:flex;align-items:center;gap:.75rem}
+.logo-mark{width:44px;height:44px;background:var(--brand);color:var(--brand-ink);border-radius:var(--radius-sm);display:grid;place-items:center}
+.brand-text{display:flex;flex-direction:column}
+.brand-name{font-weight:800;font-size:1.25rem;letter-spacing:-.01em;line-height:1.1}
+.brand-sub{font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.header-actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.icon-btn{width:44px;height:44px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm);display:inline-grid;place-items:center;font-size:1.4rem;line-height:1;position:relative;transition:background .15s,border-color .15s}
+.icon-btn:hover{background:var(--surface-hover);border-color:var(--muted)}
+#notif-btn .notif-dot{display:none;position:absolute;top:8px;right:9px;width:9px;height:9px;background:var(--warn);border-radius:50%}
+#notif-btn.enabled .notif-dot{display:block}
+.theme-switcher,.view-toggle{display:flex;padding:3px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.theme-opt,.toggle-btn{padding:.4rem .8rem;font-size:.9rem;font-weight:700;border-radius:6px;color:var(--muted)}
+.theme-opt:hover,.toggle-btn:hover{color:var(--text)}
+.theme-opt.active,.toggle-btn.active{background:var(--brand);color:var(--brand-ink)}
+.live-clock-badge{font:700 1rem var(--font-mono);padding:.4rem .9rem;background:var(--surface);border:1px solid var(--line);border-radius:99px;font-variant-numeric:tabular-nums}
+.app-layout{max-width:1180px;margin:0 auto;padding:0 1rem;display:flex;flex-direction:column;gap:1.25rem}
+
+/* Route strip */
+.route-strip{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:1rem 1.25rem;display:grid;grid-template-columns:minmax(220px,1fr) 2fr;grid-template-areas:"info stage" "foot foot";gap:.4rem 1.5rem;align-items:center}
+.route-info{grid-area:info;display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.status-pill-pulse{font:700 .75rem var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--brand);animation:pulse 2s infinite ease-in-out}
+.hero-headline{font-size:1.3rem;font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.route-timer{display:flex;align-items:baseline;gap:.6rem}
+.timer-label{font-size:.75rem;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.timer-digits{font:700 1.35rem var(--font-mono);color:var(--brand);font-variant-numeric:tabular-nums}
+.railway-stage{grid-area:stage;position:relative;height:64px;overflow:hidden}
+.rail-track{position:absolute;left:0;right:0;bottom:12px;height:12px}
+.rail-ties{position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--line) 0 4px,transparent 4px 14px)}
+.rail-line{position:absolute;top:50%;left:0;right:0;height:3px;background:var(--muted);transform:translateY(-50%)}
+.station-dots-container{position:absolute;inset:0}
+.station-dot{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:var(--surface);border:3px solid var(--muted);transform:translate(-50%,-50%);transition:.3s}
+.station-dot.passed{background:var(--brand);border-color:var(--brand)}
+.train-engine{position:absolute;bottom:20px;transform:translateX(-50%);transition:left 1s linear;z-index:2}
+.train-body{position:relative;width:58px;height:28px;background:var(--brand);color:var(--brand-ink);border-radius:5px 12px 3px 3px;display:grid;place-items:center}
+.train-icon{width:40px;height:20px}
+.train-wheel{position:absolute;bottom:-6px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:3px solid var(--text)}
+.train-wheel::after{content:'';position:absolute;inset:1px 3.5px;background:var(--text)}
+.train-wheel.w1{left:6px}.train-wheel.w2{left:23px}.train-wheel.w3{left:40px}
+.smoke-stack{position:absolute;left:10px;bottom:28px;width:8px;height:8px}
+.smoke-puff{position:absolute;left:0;bottom:0;width:10px;height:10px;background:var(--muted);border-radius:50%;opacity:0}
+#hero-panel.is-running .p1{animation:puff 1.8s infinite ease-out}
+#hero-panel.is-running .p2{animation:puff 1.8s infinite ease-out .6s}
+#hero-panel.is-running .p3{animation:puff 1.8s infinite ease-out 1.2s}
+#hero-panel.is-running .train-wheel{animation:spin .6s linear infinite}
+.hero-footer-row{grid-area:foot;display:flex;align-items:center;gap:1rem}
+.progress-bar-wrap{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.progress-bar-fill{height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .4s}
+.hero-stats-text{font:500 .85rem var(--font-mono);color:var(--muted);white-space:nowrap}
+
+/* Toolbar */
+.timetable-section{display:flex;flex-direction:column;gap:.9rem}
+.timetable-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
+.week-label{font:500 .95rem var(--font-mono);color:var(--muted)}
+#add-task-btn{margin-left:auto}
+.day-nav{display:flex;align-items:center;gap:.6rem}
+.day-label{font-weight:800;min-width:7.5rem;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.6rem 1.15rem;font-size:1rem;font-weight:700;border-radius:var(--radius-sm);transition:filter .2s,transform .1s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--brand);color:var(--brand-ink)}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-secondary{background:var(--surface);border:1px solid var(--line)}
+.btn-secondary:hover{background:var(--surface-hover)}
+.btn-danger{border:1px solid var(--warn);color:var(--warn);margin-right:auto}
+.btn-danger:hover{background:var(--warn);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem}
+.legend-chip{display:inline-flex;align-items:center;gap:.45rem;padding:.2rem .8rem;border:1px solid var(--line);border-radius:99px;font-size:.85rem;font-weight:600;background:var(--surface)}
+.legend-dot{width:10px;height:10px;border-radius:50%;background:var(--cat)}
+
+/* Weekly grid */
+.week-grid{overflow:auto;max-height:76vh;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.grid-head,.grid-body{display:grid;grid-template-columns:64px repeat(var(--cols,7),minmax(0,1fr));min-width:calc(64px + var(--cols,7)*112px)}
+.grid-head{position:sticky;top:0;z-index:12;background:var(--surface);border-bottom:1px solid var(--line)}
+.gh-day{display:flex;flex-direction:column;align-items:center;padding:.5rem 0;border-left:1px solid var(--line)}
+.gh-name{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.gh-num{font:700 1.3rem/2rem var(--font-mono);min-width:2rem;text-align:center}
+.gh-day.is-today{background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.gh-day.is-today .gh-num{background:var(--brand);color:var(--brand-ink);border-radius:50%}
+.gh-day.is-today .gh-name{color:var(--brand)}
+.hour-label{height:var(--hour-h);font:500 .85rem var(--font-mono);color:var(--muted);text-align:right;padding:0 .5rem 0 0;transform:translateY(-.6em)}
+.gb-times{padding-top:0}
+.gb-col{position:relative;border-left:1px solid var(--line);cursor:cell;background-image:repeating-linear-gradient(to bottom,var(--line) 0,var(--line) 1px,transparent 1px,transparent var(--hour-h))}
+.gb-col.is-today{background-color:color-mix(in srgb,var(--brand) 6%,transparent)}
+.gb-col:hover{background-color:var(--surface-hover)}
+.gb-col.is-today:hover{background-color:color-mix(in srgb,var(--brand) 10%,transparent)}
+.task-block{position:absolute;left:3px;right:3px;min-height:30px;overflow:hidden;border-radius:var(--radius-sm);padding:.3rem .45rem .3rem .55rem;background:color-mix(in srgb,var(--cat) 20%,var(--surface));border-left:4px solid var(--cat);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .15s,box-shadow .15s;animation:appear .3s ease-out backwards}
+.task-block:hover{transform:translateY(-1px);z-index:5;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.task-title{font-weight:700;font-size:.95rem;line-height:1.2;padding-right:26px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.task-time{display:block;font:500 .75rem var(--font-mono);color:var(--muted);margin-top:2px}
+.task-check{position:absolute;top:5px;right:5px;width:22px;height:22px;border:2.5px solid var(--cat);border-radius:6px;display:grid;place-items:center;background:transparent}
+.task-check svg{width:15px;height:15px;fill:none;stroke:var(--brand-ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+[data-theme="light"] .task-check svg{stroke:#fff}
+.task-check[aria-checked="true"]{background:var(--cat)}
+.task-check[aria-checked="true"] svg{opacity:1}
+.task-check:disabled{opacity:.35;cursor:not-allowed}
+.status-live{outline:2px solid var(--cat);box-shadow:0 0 0 4px color-mix(in srgb,var(--cat) 22%,transparent);background:color-mix(in srgb,var(--cat) 32%,var(--surface))}
+.status-next{outline:1.5px dashed var(--cat);outline-offset:-1px}
+.status-done{opacity:.55}
+.status-done .task-title{text-decoration:line-through}
+.status-missed{opacity:.8;background-image:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--warn) 18%,transparent) 6px 8px)}
+.now-indicator-line{position:absolute;left:-1px;right:0;height:2px;background:var(--warn);z-index:8;pointer-events:none}
+.now-indicator-line::before{content:'';position:absolute;left:-1px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--warn)}
+.now-badge{position:absolute;right:2px;top:-11px;font:700 .65rem var(--font-mono);background:var(--warn);color:#fff;padding:0 6px;border-radius:99px}
+.empty-state{display:flex;flex-direction:column;align-items:center;gap:.7rem;padding:3.5rem 1.5rem;text-align:center;background:var(--surface);border:2px dashed var(--line);border-radius:var(--radius)}
+.empty-state p{color:var(--muted);max-width:380px}
+
+/* Dialog + toast */
+dialog.task-dialog{margin:auto;width:min(480px,92%);background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 24px 60px rgba(0,0,0,.4);padding:1.5rem}
+dialog.task-dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(6px)}
+.dialog-form,.dialog-body{display:flex;flex-direction:column;gap:1rem}
+.dialog-header{display:flex;align-items:center;justify-content:space-between}
+.dialog-footer{display:flex;justify-content:flex-end;gap:.7rem;flex-wrap:wrap}
+.form-group{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.form-group label{font-size:.9rem;font-weight:700;color:var(--muted)}
+.form-group input,.form-group select{width:100%;padding:.65rem .85rem;font-size:1.05rem;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.form-group input:focus,.form-group select:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.char-count{font:.75rem var(--font-mono);color:var(--muted);text-align:right}
+.dialog-error{padding:.6rem .85rem;background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid var(--warn);color:var(--warn);border-radius:var(--radius-sm);font-weight:600;font-size:.95rem}
+.toast-container{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;flex-direction:column;gap:.5rem;pointer-events:none;width:max-content;max-width:calc(100% - 24px)}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:.8rem;padding:.75rem 1.25rem;background:var(--text);color:var(--bg);border-radius:99px;box-shadow:var(--shadow);font-weight:600;opacity:0;transform:translateY(16px);transition:.3s}
+.toast.show{opacity:1;transform:none}
+.toast-action{font-weight:800;text-transform:uppercase;font-size:.8rem;text-decoration:underline;color:inherit}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.5)}50%{opacity:.8}100%{opacity:0;transform:translate(-14px,-28px) scale(1.5)}}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes appear{from{opacity:0;transform:translateY(5px)}}
+@media(max-width:720px){.brand-sub,.live-clock-badge,.now-badge{display:none}.route-strip{grid-template-columns:1fr;grid-template-areas:"info" "stage" "foot"}.form-row{grid-template-columns:1fr}.week-label{order:5;width:100%}#add-task-btn{margin-left:0}html{font-size:17px}}
+@media print{.top-bar,.route-strip,.timetable-toolbar,.toast-container,dialog{display:none!important}body,html{background:#fff;color:#000}.week-grid{max-height:none;overflow:visible;box-shadow:none}.grid-head,.grid-body{min-width:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:landscape;margin:10mm}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+=== FILE: app.js ===
+// ===== Helpers =====
+const FULL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const SHORT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const HOUR_H = 64; // pixels per hour (same as --hour-h in the CSS)
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const todayIndex = () => (new Date().getDay() + 6) % 7; // Monday = 0
+const toMin = text => { const [h, m] = text.split(':').map(Number); return h * 60 + m; };
+const toText = min => pad(Math.floor(min / 60)) + ':' + pad(min % 60);
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+const isDone = task => task.doneOn === new Date().toDateString(); // done counts for today only
+const hms = s => `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+const dateOf = i => { const d = new Date(); d.setDate(d.getDate() - todayIndex() + i); return d; };
+
+// Tasks saved before categories existed get one from their title
+function catOf(task) {
+  if (task.cat) return task.cat;
+  const name = task.task.toLowerCase();
+  if (/tuition|teach|tutor/.test(name)) return 'tuition';
+  if (/chore|clean|cook|home/.test(name)) return 'chores';
+  if (/gym|exercise|dumbbell|cricket|run|walk|yoga|sport/.test(name)) return 'health';
+  if (/morning|routine|fresh|breakfast|lunch|dinner|rest|sleep/.test(name)) return 'personal';
+  return 'study';
+}
+
+function el(tag, cls = '', text = '') {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text) node.textContent = text;
+  return node;
+}
+
+// ===== State =====
+let week = [];
+let day = todayIndex();        // selected day (Day view)
+let view = 'week';             // 'week' or 'day'
+let editing = null;            // task being edited
+let editingDay = 0;
+let spanStart = 7 * 60;
+let lastMinute = '';
+const notified = new Set();
+const store = {
+  get: key => { try { return localStorage.getItem(key); } catch (e) { return null; } },
+  set: (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} }
+};
+
+// ===== Toast =====
+function toast(text, actionLabel, action) {
+  const box = el('div', 'toast');
+  box.append(el('span', '', text));
+  if (action) {
+    const button = el('button', 'toast-action', actionLabel);
+    button.type = 'button';
+    button.onclick = () => { action(); box.remove(); };
+    box.append(button);
+  }
+  $('toast-container').append(box);
+  requestAnimationFrame(() => box.classList.add('show'));
+  setTimeout(() => box.remove(), action ? 6000 : 3500);
+}
+
+async function persist() {
+  try { await saveWeek(week); } catch (error) { toast('Could not save. Please try again.'); }
+  renderAll();
+}
+
+// ===== Theme and view =====
+function setTheme(name) {
+  document.documentElement.dataset.theme = name;
+  document.querySelectorAll('.theme-opt').forEach(b => {
+    const on = b.dataset.themeVal === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  store.set('qumsays-theme', name);
+}
+
+function setView(name) {
+  view = name;
+  $('view-week-btn').classList.toggle('active', name === 'week');
+  $('view-day-btn').classList.toggle('active', name === 'day');
+  $('day-nav').style.display = name === 'day' ? 'flex' : 'none';
+  store.set('qumsays-view', name);
+  renderAll();
+}
+
+// ===== The weekly grid =====
+function statusOf(task, dayIndex, next) {
+  if (dayIndex !== todayIndex()) return 'status-scheduled';
+  const t = nowMin();
+  if (isDone(task)) return 'status-done';
+  if (t >= toMin(task.end)) return 'status-missed';
+  if (t >= toMin(task.start)) return 'status-live';
+  return task === next ? 'status-next' : 'status-scheduled';
+}
+
+function computeSpan(days) {
+  const all = days.flatMap(i => week[i]);
+  if (!all.length) { spanStart = 7 * 60; return 19 * 60; }
+  let start = Math.floor((Math.min(...all.map(t => toMin(t.start))) - 60) / 60) * 60;
+  let end = Math.ceil((Math.max(...all.map(t => toMin(t.end))) + 60) / 60) * 60;
+  start = Math.max(0, start); end = Math.min(1440, end);
+  if (end - start < 600) { end = Math.min(1440, start + 600); start = Math.max(0, end - 600); }
+  spanStart = start;
+  return end;
+}
+
+function buildBlock(task, dayIndex, next) {
+  const block = el('article', `task-block cat-${catOf(task)} ${statusOf(task, dayIndex, next)}`);
+  block.style.top = (toMin(task.start) - spanStart) * HOUR_H / 60 + 'px';
+  block.style.height = (toMin(task.end) - toMin(task.start)) * HOUR_H / 60 + 'px';
+  block.tabIndex = 0;
+  block.setAttribute('role', 'button');
+  block.setAttribute('aria-label', `${task.task}, ${task.start} to ${task.end}. Press Enter to edit.`);
+
+  const check = el('button', 'task-check');
+  check.type = 'button';
+  check.setAttribute('role', 'checkbox');
+  check.setAttribute('aria-checked', isDone(task));
+  check.setAttribute('aria-label', 'Done: ' + task.task);
+  check.innerHTML = TICK;
+  if (dayIndex === todayIndex()) {
+    check.onclick = event => { event.stopPropagation(); task.doneOn = isDone(task) ? '' : new Date().toDateString(); persist(); };
+  } else { check.disabled = true; check.title = 'You can tick a task on its own day'; check.onclick = e => e.stopPropagation(); }
+
+  const info = el('div', 'task-info');
+  info.append(el('span', 'task-title', task.task), el('span', 'task-time', `${task.start} – ${task.end}`));
+  block.append(check, info);
+  block.onclick = () => openDialog(task, dayIndex);
+  block.onkeydown = event => { if (event.key === 'Enter') openDialog(task, dayIndex); };
+  return block;
+}
+
+function renderGrid() {
+  const days = view === 'week' ? [0, 1, 2, 3, 4, 5, 6] : [day];
+  const spanEnd = computeSpan(days);
+  const hours = (spanEnd - spanStart) / 60;
+  const grid = $('week-grid');
+  grid.style.setProperty('--cols', days.length);
+  grid.style.setProperty('--hour-h', HOUR_H + 'px');
+
+  const head = el('div', 'grid-head');
+  head.append(el('div', 'gh-corner'));
+  days.forEach(i => {
+    const cell = el('div', 'gh-day' + (i === todayIndex() ? ' is-today' : ''));
+    cell.append(el('span', 'gh-name', SHORT_DAYS[i]), el('span', 'gh-num', String(dateOf(i).getDate())));
+    head.append(cell);
+  });
+
+  const body = el('div', 'grid-body');
+  const times = el('div', 'gb-times');
+  for (let m = spanStart; m < spanEnd; m += 60) times.append(el('div', 'hour-label', toText(m)));
+  body.append(times);
+
+  days.forEach(i => {
+    const column = el('div', 'gb-col' + (i === todayIndex() ? ' is-today' : ''));
+    column.style.height = hours * HOUR_H + 'px';
+    column.dataset.day = i;
+    const next = i === todayIndex() ? week[i].find(t => !isDone(t) && toMin(t.start) > nowMin()) : null;
+    week[i].forEach(task => column.append(buildBlock(task, i, next)));
+    if (i === todayIndex()) {
+      const line = el('div', 'now-indicator-line');
+      line.id = 'now-line';
+      line.append(el('span', 'now-badge', 'NOW'));
+      column.append(line);
+    }
+    // Click an empty slot to add a task there (rounded to 30 minutes)
+    column.onclick = event => {
+      if (event.target !== column) return;
+      const y = event.clientY - column.getBoundingClientRect().top;
+      const minutes = Math.min(1410, spanStart + Math.floor(y / HOUR_H * 2) * 30);
+      openDialog(null, i, toText(minutes), toText(Math.min(1439, minutes + 60)));
+    };
+    body.append(column);
+  });
+  grid.replaceChildren(head, body);
+
+  const empty = week.every(list => !list.length);
+  $('empty-state').style.display = empty ? 'flex' : 'none';
+  grid.style.display = empty ? 'none' : 'block';
+  updateNowLine();
+}
+
+function updateNowLine() {
+  const line = $('now-line');
+  if (!line) return;
+  const t = nowMin();
+  const total = document.querySelectorAll('.hour-label').length * 60;
+  const inside = t >= spanStart && t <= spanStart + total;
+  line.style.display = inside ? 'block' : 'none';
+  if (inside) line.style.top = (t - spanStart) * HOUR_H / 60 + 'px';
+}
+
+function renderToolbar() {
+  const mon = dateOf(0), sun = dateOf(6);
+  const fmt = (d, withYear) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
+  $('week-label').textContent = `${fmt(mon)} – ${fmt(sun, true)}`;
+  $('day-label').textContent = FULL_DAYS[day] + (day === todayIndex() ? ' · Today' : '');
+}
+
+// ===== Today strip (railway signature) =====
+function updateHero() {
+  const list = week[todayIndex()];
+  const t = nowMin();
+  const live = list.find(x => !isDone(x) && toMin(x.start) <= t && t < toMin(x.end));
+  const next = list.find(x => !isDone(x) && toMin(x.start) > t);
+  let headline, label = 'TODAY', countdown = '--:--:--';
+  if (live) { headline = 'In progress: ' + live.task; label = 'ENDS IN'; countdown = hms(Math.round((toMin(live.end) - t) * 60)); }
+  else if (next) { headline = 'Up next: ' + next.task; label = 'STARTS IN'; countdown = hms(Math.round((toMin(next.start) - t) * 60)); }
+  else if (!list.length) headline = 'Nothing planned today';
+  else headline = list.every(isDone) ? 'All done for today' : 'No more tasks today';
+  $('hero-headline').textContent = headline;
+  $('timer-label').textContent = label;
+  $('hero-countdown').textContent = countdown;
+  $('hero-status-pill').textContent = live ? '● LIVE' : '● TODAY’S LINE';
+  $('hero-panel').classList.toggle('is-running', !!live);
+
+  const done = list.filter(isDone).length;
+  const percent = list.length ? Math.round(done / list.length * 100) : 0;
+  const hours = list.reduce((sum, x) => sum + toMin(x.end) - toMin(x.start), 0) / 60;
+  $('hero-progress-fill').style.width = percent + '%';
+  $('hero-progress-aria').setAttribute('aria-valuenow', percent);
+  $('hero-stats-text').textContent = `${done}/${list.length} done · ${Math.round(hours * 10) / 10} hrs`;
+
+  if (!list.length) { $('train-vehicle').style.left = '0%'; return; }
+  const first = Math.min(...list.map(x => toMin(x.start))), last = Math.max(...list.map(x => toMin(x.end)));
+  $('train-vehicle').style.left = Math.min(100, Math.max(0, (t - first) / (last - first) * 100)) + '%';
+  $('station-dots-container').querySelectorAll('.station-dot').forEach((dot, i) => {
+    dot.classList.toggle('passed', t >= toMin(list[i].start));
+  });
+}
+
+function renderStations() {
+  const list = week[todayIndex()];
+  const first = list.length ? Math.min(...list.map(x => toMin(x.start))) : 0;
+  const last = list.length ? Math.max(...list.map(x => toMin(x.end))) : 1;
+  $('station-dots-container').replaceChildren(...list.map(task => {
+    const dot = el('span', 'station-dot');
+    dot.style.left = (toMin(task.start) - first) / (last - first) * 100 + '%';
+    return dot;
+  }));
+}
+
+function renderAll() { renderToolbar(); renderGrid(); renderStations(); updateHero(); }
+
+// ===== Add, edit, delete =====
+function showError(text) { const box = $('dialog-error'); box.textContent = text; box.style.display = 'block'; }
+
+function openDialog(task = null, dayIndex = day, start = '', end = '') {
+  editing = task;
+  editingDay = dayIndex;
+  $('dialog-title').textContent = task ? 'Edit task' : 'Add task';
+  $('dialog-save-btn').textContent = task ? 'Save changes' : 'Save task';
+  $('dialog-delete-btn').style.display = task ? 'inline-flex' : 'none';
+  $('task-name-input').value = task ? task.task : '';
+  $('task-day-input').value = String(dayIndex);
+  $('task-cat-input').value = task ? catOf(task) : 'study';
+  $('task-start-input').value = task ? task.start : start;
+  $('task-end-input').value = task ? task.end : end;
+  $('dialog-error').style.display = 'none';
+  $('char-count').textContent = $('task-name-input').value.length + ' / 60';
+  $('task-dialog').showModal();
+  $('task-name-input').focus();
+}
+
+$('task-form').onsubmit = event => {
+  event.preventDefault();
+  const data = { task: $('task-name-input').value.trim(), cat: $('task-cat-input').value,
+                 start: $('task-start-input').value, end: $('task-end-input').value };
+  const target = Number($('task-day-input').value);
+  if (!data.task) return showError('Please enter a task name.');
+  if (!data.start || !data.end) return showError('Please set a start and an end time.');
+  if (toMin(data.end) <= toMin(data.start)) return showError('The end time must be after the start time.');
+  const wasEditing = !!editing;
+  if (editing) {
+    Object.assign(editing, data);
+    if (target !== editingDay) { week[editingDay].splice(week[editingDay].indexOf(editing), 1); week[target].push(editing); }
+  } else week[target].push({ ...data, doneOn: '' });
+  week[target].sort((a, b) => a.start.localeCompare(b.start));
+  $('task-dialog').close();
+  persist();
+  toast(wasEditing ? 'Task updated' : 'Task added');
+};
+
+$('dialog-delete-btn').onclick = () => {
+  if (!editing) return;
+  const task = editing, from = editingDay, index = week[from].indexOf(task);
+  week[from].splice(index, 1);
+  $('task-dialog').close();
+  persist();
+  toast('Task deleted', 'Undo', () => { week[from].splice(index, 0, task); persist(); });
+};
+
+$('add-task-btn').onclick = () => openDialog(null, view === 'day' ? day : todayIndex());
+$('dialog-cancel-btn').onclick = $('dialog-close-btn').onclick = () => $('task-dialog').close();
+$('task-name-input').oninput = () => { $('char-count').textContent = $('task-name-input').value.length + ' / 60'; };
+$('load-sample-btn').onclick = () => { week = starterWeek(); persist(); };
+$('view-week-btn').onclick = () => setView('week');
+$('view-day-btn').onclick = () => setView('day');
+$('day-prev').onclick = () => { day = (day + 6) % 7; renderAll(); };
+$('day-next').onclick = () => { day = (day + 1) % 7; renderAll(); };
+$('print-btn').onclick = () => window.print();
+document.querySelectorAll('.theme-opt').forEach(b => { b.onclick = () => setTheme(b.dataset.themeVal); });
+
+// ===== Notifications =====
+function syncNotifButton() {
+  $('notif-btn').classList.toggle('enabled', 'Notification' in window && Notification.permission === 'granted');
+}
+$('notif-btn').onclick = async () => {
+  if (!('Notification' in window)) return toast('Notifications are not supported here. Alerts show on the page.');
+  const answer = await Notification.requestPermission();
+  syncNotifButton();
+  toast(answer === 'granted' ? 'Alerts are on' : 'Permission was not granted');
+};
+
+function checkStartAlerts() {
+  const stamp = new Date().toTimeString().slice(0, 5);
+  for (const task of week[todayIndex()]) {
+    const key = new Date().toDateString() + task.start + task.task;
+    if (task.start !== stamp || isDone(task) || notified.has(key)) continue;
+    notified.add(key);
+    toast('Start now: ' + task.task);
+    try { if (Notification.permission === 'granted') new Notification('QUMSAY:S', { body: task.task }); }
+    catch (error) { console.warn('Notifications are not supported', error); }
+  }
+}
+
+// ===== Start =====
+function tick() {
+  $('live-clock').textContent = new Date().toTimeString().slice(0, 8);
+  const minute = new Date().toTimeString().slice(0, 5);
+  if (minute !== lastMinute) { lastMinute = minute; renderGrid(); }
+  updateHero();
+  updateNowLine();
+  checkStartAlerts();
+}
+
+setTheme(store.get('qumsays-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+const savedView = store.get('qumsays-view');
+view = savedView === 'day' || savedView === 'week' ? savedView : (innerWidth < 720 ? 'day' : 'week');
+$('view-week-btn').classList.toggle('active', view === 'week');
+$('view-day-btn').classList.toggle('active', view === 'day');
+$('day-nav').style.display = view === 'day' ? 'flex' : 'none';
+syncNotifButton();
+loadWeek().then(saved => {
+  week = saved;
+  renderAll();
+  tick();
+  setInterval(tick, 1000);
+});
+
+=== FILE: api.js ===
+// Data layer: only this file knows WHERE data is stored.
+// In Part 3 we will replace localStorage with fetch() calls to the backend.
+const DAY_COUNT = 7;
+
+// Daily routine: shown the first time the app opens
+function starterWeek() {
+  const t = (start, end, task) => ({ start, end, task });
+  return Array.from({ length: DAY_COUNT }, (_, i) => i === 6 // 6 = Sunday
+    ? [t('09:00', '10:30', 'Morning routine'), t('10:30', '13:30', 'Java revision'),
+       t('15:30', '18:30', 'DSA revision')]
+    : [t('09:00', '10:30', 'Morning routine'), t('10:30', '13:30', 'Java coding'),
+       t('13:30', '15:30', 'Home chores'), t('15:30', '17:00', 'DSA coding'),
+       t('17:00', '18:30', 'Tuition')]);
+}
+
+async function loadWeek() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('qumsays-v3'));
+    if (saved) return saved;
+    // Keep tasks from the older version, if any
+    const old = JSON.parse(localStorage.getItem('qumsays-v2'));
+    if (old && old.some(list => list.length)) return old;
+  } catch (error) {
+    console.warn('Could not read saved data', error);
+  }
+  return starterWeek();
+}
+
+async function saveWeek(week) {
+  localStorage.setItem('qumsays-v3', JSON.stringify(week));
+}
+
