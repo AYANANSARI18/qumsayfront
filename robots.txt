@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://qumsayfront.vercel.app/sitemap.xml
